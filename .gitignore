@@ -1,0 +1,29 @@
+# --- Secrets (NEVER commit) ---
+.env
+.env.airflow
+auth.json
+
+# --- Python ---
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# --- Virtual environment ---
+ETL_env/
+.venv/
+venv/
+
+# --- ETL outputs (large Excel files) ---
+CleanedData/*.xlsx
+
+# --- Airflow runtime ---
+logs/
+plugins/
+*.log
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

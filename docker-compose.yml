@@ -1,0 +1,132 @@
+---
+# Smartup ETL — Apache Airflow 2.9 + CeleryExecutor stack
+# Ishga tushirish:
+#   docker compose up -d
+# Airflow UI:
+#   http://localhost:8080  (admin / admin)
+
+x-airflow-common: &airflow-common
+  build: .
+  env_file: .env.airflow
+  environment:
+    AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./logs:/opt/airflow/logs
+    - ./plugins:/opt/airflow/plugins
+    - ./CleanedData:/opt/airflow/smartup_etl/CleanedData
+  depends_on:
+    airflow-postgres:
+      condition: service_healthy
+    airflow-redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+
+  # ── Airflow metadata DB ───────────────────────────────────────────────────
+  airflow-postgres:
+    image: postgres:16-alpine
+    container_name: smartup_airflow_postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Smartup data DB ───────────────────────────────────────────────────────
+  smartup-db:
+    image: postgres:16-alpine
+    container_name: smartup_data_postgres
+    environment:
+      POSTGRES_USER: postgres
+      # Parol .env faylidan olinadi (gitignored). .env: SMARTUP_DB_PASSWORD=...
+      POSTGRES_PASSWORD: ${SMARTUP_DB_PASSWORD:-changeme}
+      POSTGRES_DB: smartup
+    volumes:
+      - smartup_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Redis (Celery broker) ─────────────────────────────────────────────────
+  airflow-redis:
+    image: redis:7-alpine
+    container_name: smartup_airflow_redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Airflow init (bir marta ishga tushadi) ────────────────────────────────
+  airflow-init:
+    <<: *airflow-common
+    container_name: smartup_airflow_init
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate
+        airflow users create \
+          --username admin \
+          --firstname Admin \
+          --lastname User \
+          --role Admin \
+          --email admin@example.com \
+          --password admin
+    restart: "no"
+
+  # ── Webserver ─────────────────────────────────────────────────────────────
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: smartup_airflow_webserver
+    command: webserver
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # ── Scheduler ─────────────────────────────────────────────────────────────
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: smartup_airflow_scheduler
+    command: scheduler
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname $(hostname)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # ── Celery Worker ─────────────────────────────────────────────────────────
+  airflow-worker:
+    <<: *airflow-common
+    container_name: smartup_airflow_worker
+    command: celery worker
+    environment:
+      DUMB_INIT_SETSID: "0"
+
+  # ── Flower (Celery monitoring UI) ─────────────────────────────────────────
+  airflow-flower:
+    <<: *airflow-common
+    container_name: smartup_airflow_flower
+    command: celery flower
+    ports:
+      - "5555:5555"
+
+volumes:
+  airflow_postgres_data:
+  smartup_postgres_data:
