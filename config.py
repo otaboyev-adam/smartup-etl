@@ -32,7 +32,7 @@ RETRY_BACKOFF = float(os.getenv("SMARTUP_RETRY_BACKOFF", "1"))
 DB_URL = os.getenv("DATABASE_URL", "")
 OUTPUT_DIR = str(BASE_DIR / os.getenv("OUTPUT_DIR", "CleanedData"))
 
-HISTORY_START_DATE = os.getenv("HISTORY_START_DATE", "2023-01-01")
+HISTORY_START_DATE = os.getenv("HISTORY_START_DATE", "2026-01-01")
 HISTORY_CHUNK_DAYS = min(int(os.getenv("HISTORY_CHUNK_DAYS", "7")), 7)
 
 

@@ -95,6 +95,7 @@ Pipelines are split into two groups. **Reference** pipelines load full snapshots
 | reference | `inventory_prices` | inventory_prices |
 | reference | `producers` | producers |
 | reference | `services` | services, services_groups |
+| reference | `return_reasons` | return_reasons |
 | reference | `legal_persons` | legal_persons, legal_persons_groups, legal_persons_rooms, legal_persons_bank_accounts |
 | reference | `natural_persons` | natural_persons, natural_persons_groups, natural_persons_rooms |
 | reference | `person_groups` | person_groups, person_groups_person_group_types |
@@ -123,7 +124,10 @@ Pipelines are split into two groups. **Reference** pipelines load full snapshots
 
 ## Running on Airflow
 
+Create `.env.airflow` from `.env.airflow.example` (and `.env` with `SMARTUP_DB_PASSWORD` for Compose variable substitution), then start the stack:
+
 ```bash
+cp .env.airflow.example .env.airflow
 docker compose build       # builds the Airflow image with the ETL deps baked in
 docker compose up -d
 ```
@@ -149,6 +153,6 @@ Apache Airflow 2.9 (CeleryExecutor) · Docker Compose · Power BI
 
 ## Security
 
-Credentials live in `.env` (gitignored) and are read from environment variables
-in `config.py`. Secrets are never committed. Rotate any credential that was
-previously exposed.
+Credentials live in `.env` and `.env.airflow` (both gitignored) and are read from environment variables in `config.py`. Secrets are never committed. Rotate any credential that was previously exposed.
+
+For a detailed status breakdown and continuation checklist, see [PROJECT_STATUS.md](PROJECT_STATUS.md).
